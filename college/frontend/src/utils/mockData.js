@@ -39,7 +39,7 @@ export const initializeMockData = () => {
       { _id: '26', name: 'Coffee', price: 20, category: 'Beverages', availability: true, description: 'Hot filter coffee', rating: 4.5, reviews: 280, image: 'https://images.unsplash.com/photo-1509042239860-f550ce710b93?w=400' },
       { _id: '27', name: 'Cold Coffee', price: 40, category: 'Beverages', availability: true, description: 'Chilled coffee with ice cream', rating: 4.6, reviews: 240, image: 'https://images.unsplash.com/photo-1517487881594-2787fef5ebf7?w=400' },
       { _id: '28', name: 'Lassi', price: 30, category: 'Beverages', availability: true, description: 'Sweet yogurt drink', rating: 4.4, reviews: 190, image: 'https://images.unsplash.com/photo-1623065422902-30a2d299bbe4?w=400' },
-      { _id: '29', name: 'Lemon Soda', price: 25, category: 'Beverages', availability: true, description: 'Refreshing lemon fizzy drink', rating: 4.2, reviews: 160, image: 'https://images.unsplash.com/photo-1523677011781-c91d1bbe2f9d?w=400' },
+      { _id: '29', name: 'Lemon Soda', price: 25, category: 'Beverages', availability: true, description: 'Refreshing lemon fizzy drink', rating: 4.2, reviews: 160, image: 'https://i0.wp.com/thejoyfilledkitchen.com/wp-content/uploads/2021/04/Sparkling-Lemonade-1-2.jpg?resize=740%2C793&ssl=1' },
       { _id: '30', name: 'Buttermilk', price: 20, category: 'Beverages', availability: true, description: 'Spiced yogurt drink', rating: 4.3, reviews: 145, image: 'https://images.unsplash.com/photo-1623065422902-30a2d299bbe4?w=400' },
 
       // Desserts
