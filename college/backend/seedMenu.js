@@ -12,12 +12,12 @@ const connectDB = async () => {
   }
 };
 
-const menuItems = 
+const menuItems = [
   // Breakfast
   { name: 'Idli Sambar', price: 30, category: 'Breakfast', availability: true, description: 'Soft steamed rice cakes with sambar', rating: 4.5, reviews: 120, image: 'https://images.unsplash.com/photo-1630383249896-424e482df921?w=400' },
   { name: 'Masala Dosa', price: 50, category: 'Breakfast', availability: true, description: 'Crispy dosa with potato filling', rating: 4.7, reviews: 200, image: 'https://images.unsplash.com/photo-1668236543090-82eba5ee5976?w=400' },
   { name: 'Poha', price: 25, category: 'Breakfast', availability: true, description: 'Flattened rice with spices', rating: 4.2, reviews: 85, image: 'https://images.unsplash.com/photo-1606491956689-2ea866880c84?w=400' },
-  { name: 'Upma', price: 30, category: 'Breakfast', availability: true, description: 'Semolina with vegetables', rating: 4.0, reviews: 65, image: 'https://images.unsplash.com/photo-1589301760014-d929f3979dbc?w=400' },
+  { name: 'Upma', price: 30, category: 'Breakfast', availability: true, description: 'Semolina with vegetables', rating: 4.0, reviews: 65, image: 'https://madhurasrecipe.com/wp-content/uploads/2020/10/Veg-Upma.jpg' },
   { name: 'Vada Sambar', price: 35, category: 'Breakfast', availability: true, description: 'Crispy lentil fritters with sambar', rating: 4.4, reviews: 95, image: 'https://images.unsplash.com/photo-1601050690597-df0568f70950?w=400' },
   { name: 'Aloo Paratha', price: 40, category: 'Breakfast', availability: true, description: 'Stuffed potato flatbread', rating: 4.6, reviews: 110, image: 'https://images.unsplash.com/photo-1626132647523-66f5bf380027?w=400' },
 
