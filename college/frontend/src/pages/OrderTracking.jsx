@@ -4,7 +4,9 @@ import Sidebar from '../components/layout/Sidebar';
 import OrderStatusBadge from '../components/common/OrderStatusBadge';
 import RealTimeTracker from '../components/common/RealTimeTracker';
 import { useAuth } from '../context/AuthContext';
-import { getOrders } from '../utils/mockData';
+import api from '../utils/api';
+import socket from '../utils/socket';
+import toast from 'react-hot-toast';
 import Loader from '../components/common/Loader';
 import { Clock, CheckCircle, ChefHat, Package } from 'lucide-react';
 
@@ -13,35 +15,47 @@ const OrderTracking = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    const loadOrders = () => {
-      const userOrders = getOrders(user._id);
-      setOrders(userOrders);
+  const fetchOrders = async () => {
+    try {
+      const { data } = await api.get('/orders/user');
+      setOrders(data);
+    } catch {
+      toast.error('Failed to load orders');
+    } finally {
       setLoading(false);
-    };
-    
-    loadOrders();
-    
-    // Auto-refresh every 5 seconds for real-time effect
-    const interval = setInterval(loadOrders, 5000);
-    return () => clearInterval(interval);
-  }, [user]);
+    }
+  };
 
-  const getTimeElapsed = (startTime) => {
-    if (!startTime) return null;
-    const elapsed = Math.floor((new Date() - new Date(startTime)) / 60000);
-    return elapsed;
+  useEffect(() => {
+    fetchOrders();
+
+    socket.on('orderStatusUpdate', (updatedOrder) => {
+      setOrders(prev => prev.map(o => o._id === updatedOrder._id ? updatedOrder : o));
+      toast.success(`Order #${updatedOrder._id.slice(-6)} is now ${updatedOrder.status}`);
+    });
+
+    return () => socket.off('orderStatusUpdate');
+  }, []);
+
+  const handleCancel = async (orderId) => {
+    try {
+      const { data } = await api.patch(`/orders/${orderId}/cancel`);
+      setOrders(prev => prev.map(o => o._id === orderId ? data : o));
+      toast.success('Order cancelled');
+    } catch (error) {
+      toast.error(error.response?.data?.message || 'Cannot cancel order');
+    }
   };
 
   const getEstimatedTime = (order) => {
     if (order.status === 'completed') return 'Completed';
     if (order.status === 'ready') return 'Ready for pickup!';
     if (order.status === 'preparing') {
-      const elapsed = getTimeElapsed(order.preparationStartTime);
-      const remaining = Math.max(0, (order.estimatedTime || 15) - elapsed);
-      return `${remaining} min remaining`;
+      const elapsed = Math.floor((new Date() - new Date(order.updatedAt)) / 60000);
+      const remaining = Math.max(0, 15 - elapsed);
+      return `~${remaining} min remaining`;
     }
-    return `${order.estimatedTime || 15} min estimated`;
+    return '~15 min estimated';
   };
 
   const getStatusSteps = (status) => {
@@ -77,9 +91,7 @@ const OrderTracking = () => {
                     <div className="flex justify-between items-start mb-6">
                       <div>
                         <p className="text-sm text-gray-500">Order ID: #{order._id.slice(-6)}</p>
-                        <p className="text-sm text-gray-500">
-                          {new Date(order.createdAt).toLocaleString()}
-                        </p>
+                        <p className="text-sm text-gray-500">{new Date(order.createdAt).toLocaleString()}</p>
                         {order.paymentMethod && (
                           <p className="text-xs bg-green-100 text-green-700 px-2 py-1 rounded mt-1 inline-block">
                             Payment: {order.paymentMethod.toUpperCase()}
@@ -89,7 +101,6 @@ const OrderTracking = () => {
                       <OrderStatusBadge status={order.status} />
                     </div>
 
-                    {/* Real-Time Tracking */}
                     {order.status !== 'cancelled' && order.status !== 'completed' && (
                       <div className="mb-6 p-4 bg-gradient-to-r from-orange-50 to-amber-50 rounded-xl border-2 border-orange-200">
                         <div className="flex items-center justify-between mb-2">
@@ -97,18 +108,14 @@ const OrderTracking = () => {
                             <Clock className="text-orange-600 animate-pulse" size={20} />
                             <span className="font-bold text-orange-600">Live Tracking</span>
                           </div>
-                          <span className="text-lg font-bold text-orange-600">
-                            {getEstimatedTime(order)}
-                          </span>
+                          <span className="text-lg font-bold text-orange-600">{getEstimatedTime(order)}</span>
                         </div>
-                        
                         {order.status === 'preparing' && (
                           <div className="flex items-center gap-2 text-sm text-gray-600 mt-2">
                             <ChefHat size={16} className="text-orange-500" />
                             <span>Your food is being prepared...</span>
                           </div>
                         )}
-                        
                         {order.status === 'ready' && (
                           <div className="flex items-center gap-2 text-sm text-green-600 mt-2 animate-pulse">
                             <Package size={16} />
@@ -118,7 +125,6 @@ const OrderTracking = () => {
                       </div>
                     )}
 
-                    {/* Visual Progress Tracker */}
                     {order.status !== 'cancelled' && (
                       <div className="mb-6">
                         <RealTimeTracker order={order} />
@@ -157,12 +163,19 @@ const OrderTracking = () => {
                               </div>
                               <span className="text-xs mt-2 capitalize">{step.label}</span>
                             </div>
-                            {idx < 3 && (
-                              <div className={`flex-1 h-1 ${step.active ? 'bg-primary' : 'bg-gray-300'}`} />
-                            )}
+                            {idx < 3 && <div className={`flex-1 h-1 ${step.active ? 'bg-primary' : 'bg-gray-300'}`} />}
                           </div>
                         ))}
                       </div>
+                    )}
+
+                    {order.status === 'pending' && (
+                      <button
+                        onClick={() => handleCancel(order._id)}
+                        className="mt-4 w-full py-2 bg-red-100 hover:bg-red-200 text-red-600 rounded-lg font-medium transition-all"
+                      >
+                        Cancel Order
+                      </button>
                     )}
                   </div>
                 ))}

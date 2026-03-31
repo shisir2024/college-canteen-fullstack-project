@@ -2,7 +2,8 @@ import { useEffect, useState } from 'react';
 import Navbar from '../components/layout/Navbar';
 import Sidebar from '../components/layout/Sidebar';
 import OrderStatusBadge from '../components/common/OrderStatusBadge';
-import { getOrders, updateOrderStatus } from '../utils/mockData';
+import api from '../utils/api';
+import socket from '../utils/socket';
 import toast from 'react-hot-toast';
 import Loader from '../components/common/Loader';
 
@@ -10,22 +11,41 @@ const StaffDashboard = () => {
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
 
-  useEffect(() => {
-    loadOrders();
-  }, []);
-
-  const loadOrders = () => {
-    const allOrders = getOrders();
-    setOrders(allOrders);
-    setLoading(false);
+  const fetchOrders = async () => {
+    try {
+      const { data } = await api.get('/orders');
+      setOrders(data);
+    } catch {
+      toast.error('Failed to load orders');
+    } finally {
+      setLoading(false);
+    }
   };
 
-  const updateStatus = (orderId, status) => {
-    const updated = updateOrderStatus(orderId, status);
-    if (updated) {
-      loadOrders();
+  useEffect(() => {
+    fetchOrders();
+
+    socket.on('newOrder', (order) => {
+      setOrders(prev => [order, ...prev]);
+      toast.success(`New order from ${order.userId?.name}!`);
+    });
+
+    socket.on('orderStatusUpdate', (updated) => {
+      setOrders(prev => prev.map(o => o._id === updated._id ? updated : o));
+    });
+
+    return () => {
+      socket.off('newOrder');
+      socket.off('orderStatusUpdate');
+    };
+  }, []);
+
+  const updateStatus = async (orderId, status) => {
+    try {
+      const { data } = await api.patch(`/orders/${orderId}/status`, { status });
+      setOrders(prev => prev.map(o => o._id === orderId ? data : o));
       toast.success('Order status updated');
-    } else {
+    } catch {
       toast.error('Failed to update status');
     }
   };
@@ -74,9 +94,7 @@ const StaffDashboard = () => {
                       <div>
                         <p className="font-semibold">{order.userId?.name}</p>
                         <p className="text-sm text-gray-500">{order.userId?.email}</p>
-                        <p className="text-xs text-gray-400 mt-1">
-                          {new Date(order.createdAt).toLocaleString()}
-                        </p>
+                        <p className="text-xs text-gray-400 mt-1">{new Date(order.createdAt).toLocaleString()}</p>
                       </div>
                       <OrderStatusBadge status={order.status} />
                     </div>
@@ -100,26 +118,17 @@ const StaffDashboard = () => {
                     {order.status !== 'completed' && order.status !== 'cancelled' && (
                       <div className="flex gap-2">
                         {order.status === 'pending' && (
-                          <button
-                            onClick={() => updateStatus(order._id, 'preparing')}
-                            className="btn-primary flex-1"
-                          >
+                          <button onClick={() => updateStatus(order._id, 'preparing')} className="btn-primary flex-1">
                             Start Preparing
                           </button>
                         )}
                         {order.status === 'preparing' && (
-                          <button
-                            onClick={() => updateStatus(order._id, 'ready')}
-                            className="btn-primary flex-1"
-                          >
+                          <button onClick={() => updateStatus(order._id, 'ready')} className="btn-primary flex-1">
                             Mark Ready
                           </button>
                         )}
                         {order.status === 'ready' && (
-                          <button
-                            onClick={() => updateStatus(order._id, 'completed')}
-                            className="btn-primary flex-1"
-                          >
+                          <button onClick={() => updateStatus(order._id, 'completed')} className="btn-primary flex-1">
                             Complete Order
                           </button>
                         )}

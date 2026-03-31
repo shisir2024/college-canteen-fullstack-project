@@ -1,8 +1,8 @@
 import { createContext, useContext, useState, useEffect } from 'react';
+import api from '../utils/api';
 import socket from '../utils/socket';
 
 const AuthContext = createContext();
-
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }) => {
@@ -11,58 +11,39 @@ export const AuthProvider = ({ children }) => {
 
   useEffect(() => {
     const userData = localStorage.getItem('user');
-    if (userData) {
+    const token = localStorage.getItem('token');
+    if (userData && token) {
       setUser(JSON.parse(userData));
+      socket.connect();
     }
     setLoading(false);
   }, []);
 
   const login = async (email, password) => {
-    // Get users from localStorage
-    const users = JSON.parse(localStorage.getItem('users') || '[]');
-    const user = users.find(u => u.email === email && u.password === password);
-    
-    if (!user) {
-      throw new Error('Invalid credentials');
-    }
-
-    const { password: _, ...userWithoutPassword } = user;
-    localStorage.setItem('user', JSON.stringify(userWithoutPassword));
-    setUser(userWithoutPassword);
-    return userWithoutPassword;
+    const { data } = await api.post('/auth/login', { email, password });
+    const { token, ...userData } = data;
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(userData));
+    setUser(userData);
+    socket.connect();
+    return userData;
   };
 
   const register = async (name, email, password, role) => {
-    // Get existing users
-    const users = JSON.parse(localStorage.getItem('users') || '[]');
-    
-    // Check if user exists
-    if (users.find(u => u.email === email)) {
-      throw new Error('User already exists');
-    }
-
-    // Create new user
-    const newUser = {
-      _id: Date.now().toString(),
-      name,
-      email,
-      password,
-      role: role || 'student',
-      createdAt: new Date().toISOString()
-    };
-
-    users.push(newUser);
-    localStorage.setItem('users', JSON.stringify(users));
-
-    const { password: _, ...userWithoutPassword } = newUser;
-    localStorage.setItem('user', JSON.stringify(userWithoutPassword));
-    setUser(userWithoutPassword);
-    return userWithoutPassword;
+    const { data } = await api.post('/auth/register', { name, email, password, role });
+    const { token, ...userData } = data;
+    localStorage.setItem('token', token);
+    localStorage.setItem('user', JSON.stringify(userData));
+    setUser(userData);
+    socket.connect();
+    return userData;
   };
 
   const logout = () => {
+    localStorage.removeItem('token');
     localStorage.removeItem('user');
     setUser(null);
+    socket.disconnect();
   };
 
   return (

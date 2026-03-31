@@ -3,7 +3,7 @@ import Navbar from '../components/layout/Navbar';
 import Sidebar from '../components/layout/Sidebar';
 import MenuCard from '../components/common/MenuCard';
 import { useCart } from '../context/CartContext';
-import { getMenuItems, initializeMockData } from '../utils/mockData';
+import api from '../utils/api';
 import toast from 'react-hot-toast';
 import Loader from '../components/common/Loader';
 import { Search } from 'lucide-react';
@@ -17,11 +17,14 @@ const Menu = () => {
   const { cart, addToCart, updateQuantity } = useCart();
 
   useEffect(() => {
-    initializeMockData();
-    const items = getMenuItems();
-    setMenu(items);
-    setFilteredMenu(items);
-    setLoading(false);
+    api.get('/menu').then(({ data }) => {
+      setMenu(data);
+      setFilteredMenu(data);
+      setLoading(false);
+    }).catch(() => {
+      toast.error('Failed to load menu');
+      setLoading(false);
+    });
   }, []);
 
   useEffect(() => {

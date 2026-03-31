@@ -5,7 +5,7 @@ import Sidebar from '../components/layout/Sidebar';
 import CartItem from '../components/common/CartItem';
 import { useCart } from '../context/CartContext';
 import { useAuth } from '../context/AuthContext';
-import { createOrder } from '../utils/mockData';
+import api from '../utils/api';
 import toast from 'react-hot-toast';
 import { ShoppingCart, CreditCard, Wallet, Smartphone, Building2 } from 'lucide-react';
 
@@ -24,32 +24,20 @@ const Cart = () => {
   ];
 
   const handleCheckout = async () => {
-    if (cart.length === 0) {
-      toast.error('Cart is empty');
-      return;
-    }
-
+    if (cart.length === 0) return toast.error('Cart is empty');
     setLoading(true);
     try {
-      const orderData = {
-        userId: user._id,
-        items: cart.map(item => ({
-          menuItem: item._id,
-          name: item.name,
-          price: item.price,
-          quantity: item.quantity
-        })),
+      await api.post('/orders', {
+        items: cart.map(item => ({ menuItem: item._id, name: item.name, price: item.price, quantity: item.quantity })),
         totalAmount: total,
         paymentMethod,
         paymentStatus: paymentMethod === 'cash' ? 'pending' : 'paid'
-      };
-
-      createOrder(orderData);
+      });
       toast.success(`Order placed! Payment: ${paymentOptions.find(p => p.id === paymentMethod)?.name}`);
       clearCart();
-      navigate('/track');
+      navigate('/orders');
     } catch (error) {
-      toast.error('Failed to place order');
+      toast.error(error.response?.data?.message || 'Failed to place order');
     } finally {
       setLoading(false);
     }

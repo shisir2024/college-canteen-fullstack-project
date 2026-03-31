@@ -9,3 +9,4 @@ router.put('/:id', protect, authorize('admin'), updateMenuItem);
 router.delete('/:id', protect, authorize('admin'), deleteMenuItem);
 
 module.exports = router;
+
