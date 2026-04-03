@@ -14,11 +14,16 @@ const OrderTracking = () => {
   const { user } = useAuth();
   const [orders, setOrders] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [totalPages, setTotalPages] = useState(1);
 
-  const fetchOrders = async () => {
+  const fetchOrders = async (pageNum = page) => {
     try {
-      const { data } = await api.get('/orders/user');
-      setOrders(data);
+      setLoading(true);
+      const { data } = await api.get(`/orders/user?page=${pageNum}&limit=10`);
+      setOrders(data.orders);
+      setTotalPages(data.totalPages);
+      setPage(data.currentPage);
     } catch {
       toast.error('Failed to load orders');
     } finally {
@@ -179,6 +184,26 @@ const OrderTracking = () => {
                     )}
                   </div>
                 ))}
+
+                {totalPages > 1 && (
+                  <div className="flex justify-between items-center mt-8 p-4 bg-white rounded-xl shadow-sm">
+                    <button
+                      onClick={() => fetchOrders(page - 1)}
+                      disabled={page === 1}
+                      className="px-4 py-2 bg-orange-100 text-orange-600 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed font-semibold hover:bg-orange-200 transition-colors"
+                    >
+                      Previous
+                    </button>
+                    <span className="text-gray-600 font-medium">Page {page} of {totalPages}</span>
+                    <button
+                      onClick={() => fetchOrders(page + 1)}
+                      disabled={page === totalPages}
+                      className="px-4 py-2 bg-orange-100 text-orange-600 rounded-lg disabled:opacity-50 disabled:cursor-not-allowed font-semibold hover:bg-orange-200 transition-colors"
+                    >
+                      Next
+                    </button>
+                  </div>
+                )}
               </div>
             )}
           </div>

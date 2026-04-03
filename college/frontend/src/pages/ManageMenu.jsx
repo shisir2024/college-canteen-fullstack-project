@@ -3,7 +3,7 @@ import Navbar from '../components/layout/Navbar';
 import Sidebar from '../components/layout/Sidebar';
 import api from '../utils/api';
 import toast from 'react-hot-toast';
-import { Plus, Edit, Trash2 } from 'lucide-react';
+import { Plus, Edit, Trash2, ImageIcon } from 'lucide-react';
 import Loader from '../components/common/Loader';
 
 const ManageMenu = () => {
@@ -86,9 +86,22 @@ const ManageMenu = () => {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 {menu.map(item => (
                   <div key={item._id} className="card">
-                    {item.image && (
-                      <img src={item.image} alt={item.name} className="w-full h-40 object-cover rounded-lg mb-4" onError={e => e.target.style.display = 'none'} />
-                    )}
+                    {/* Image */}
+                    {item.image ? (
+                      <img
+                        src={item.image}
+                        alt={item.name}
+                        className="w-full h-40 object-cover rounded-lg mb-4"
+                        onError={e => { e.target.onerror = null; e.target.style.display = 'none'; e.target.nextSibling.style.display = 'flex'; }}
+                      />
+                    ) : null}
+                    <div
+                      className="w-full h-40 rounded-lg mb-4 bg-gradient-to-br from-orange-100 to-amber-100 items-center justify-center"
+                      style={{ display: item.image ? 'none' : 'flex' }}
+                    >
+                      <ImageIcon size={40} className="text-orange-300" />
+                    </div>
+
                     <div className="flex justify-between items-start mb-4">
                       <div>
                         <h3 className="font-semibold text-lg">{item.name}</h3>
@@ -141,7 +154,24 @@ const ManageMenu = () => {
               </div>
               <div>
                 <label className="block text-sm font-medium mb-2">Image URL</label>
-                <input type="text" value={formData.image} onChange={e => setFormData({ ...formData, image: e.target.value })} className="input-field" placeholder="https://..." />
+                <input
+                  type="text"
+                  value={formData.image}
+                  onChange={e => setFormData({ ...formData, image: e.target.value })}
+                  className="input-field"
+                  placeholder="https://images.unsplash.com/..."
+                />
+                {/* Live Image Preview */}
+                {formData.image && (
+                  <div className="mt-3 rounded-lg overflow-hidden border border-gray-200">
+                    <img
+                      src={formData.image}
+                      alt="Preview"
+                      className="w-full h-36 object-cover"
+                      onError={e => { e.target.style.display = 'none'; }}
+                    />
+                  </div>
+                )}
               </div>
               <div className="flex items-center gap-2">
                 <input type="checkbox" checked={formData.availability} onChange={e => setFormData({ ...formData, availability: e.target.checked })} className="w-4 h-4" />

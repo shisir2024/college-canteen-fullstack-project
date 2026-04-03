@@ -1,11 +1,14 @@
 const Order = require('../models/Order');
+const Notification = require('../models/Notification');
 
 exports.createOrder = async (req, res) => {
   try {
     const order = await Order.create({
       userId: req.user._id,
       items: req.body.items,
-      totalAmount: req.body.totalAmount
+      totalAmount: req.body.totalAmount,
+      paymentMethod: req.body.paymentMethod || 'cash',
+      paymentStatus: req.body.paymentStatus || 'pending'
     });
 
     const populatedOrder = await Order.findById(order._id).populate('userId', 'name email');
@@ -21,8 +24,22 @@ exports.createOrder = async (req, res) => {
 
 exports.getUserOrders = async (req, res) => {
   try {
-    const orders = await Order.find({ userId: req.user._id }).sort('-createdAt');
-    res.json(orders);
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const skip = (page - 1) * limit;
+
+    const orders = await Order.find({ userId: req.user._id })
+      .sort('-createdAt')
+      .skip(skip)
+      .limit(limit);
+
+    const total = await Order.countDocuments({ userId: req.user._id });
+
+    res.json({
+      orders,
+      totalPages: Math.ceil(total / limit),
+      currentPage: page
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -30,8 +47,29 @@ exports.getUserOrders = async (req, res) => {
 
 exports.getAllOrders = async (req, res) => {
   try {
-    const orders = await Order.find().populate('userId', 'name email').sort('-createdAt');
-    res.json(orders);
+    const page = parseInt(req.query.page) || 1;
+    const limit = parseInt(req.query.limit) || 10;
+    const status = req.query.status;
+    const skip = (page - 1) * limit;
+
+    const filter = {};
+    if (status && status !== 'all') {
+      filter.status = status;
+    }
+
+    const orders = await Order.find(filter)
+      .populate('userId', 'name email')
+      .sort('-createdAt')
+      .skip(skip)
+      .limit(limit);
+
+    const total = await Order.countDocuments(filter);
+
+    res.json({
+      orders,
+      totalPages: Math.ceil(total / limit),
+      currentPage: page
+    });
   } catch (error) {
     res.status(500).json({ message: error.message });
   }
@@ -39,11 +77,27 @@ exports.getAllOrders = async (req, res) => {
 
 exports.updateOrderStatus = async (req, res) => {
   try {
+    const updateData = { status: req.body.status };
+
+    // Record when preparation starts so RealTimeTracker can calculate progress
+    if (req.body.status === 'preparing') {
+      updateData.preparationStartTime = new Date();
+    }
+
     const order = await Order.findByIdAndUpdate(
       req.params.id,
-      { status: req.body.status },
+      updateData,
       { new: true }
     ).populate('userId', 'name email');
+
+    // Create Notification
+    await Notification.create({
+      userId: order.userId._id,
+      message: `Your order #${order._id.toString().slice(-6)} status updated to: ${req.body.status}`,
+      type: 'order_update',
+      orderId: order._id
+    });
+
     req.app.get('io').emit('orderStatusUpdate', order);
     res.json(order);
   } catch (error) {

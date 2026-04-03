@@ -15,6 +15,7 @@ import AdminDashboard from './pages/AdminDashboard';
 import ManageMenu from './pages/ManageMenu';
 import ManageUsers from './pages/ManageUsers';
 import Reports from './pages/Reports';
+import ItemDetail from './pages/ItemDetail';
 
 function App() {
   return (
@@ -34,6 +35,11 @@ function App() {
             <Route path="/menu" element={
               <ProtectedRoute roles={['student']}>
                 <Menu />
+              </ProtectedRoute>
+            } />
+            <Route path="/menu/:id" element={
+              <ProtectedRoute roles={['student']}>
+                <ItemDetail />
               </ProtectedRoute>
             } />
             <Route path="/cart" element={

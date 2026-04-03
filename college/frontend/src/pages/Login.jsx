@@ -22,7 +22,7 @@ const Login = () => {
       else if (user.role === 'staff') navigate('/staff');
       else navigate('/dashboard');
     } catch (error) {
-      toast.error(error.message || 'Login failed');
+      toast.error(error.response?.data?.message || error.message || 'Login failed');
     } finally {
       setLoading(false);
     }

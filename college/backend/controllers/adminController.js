@@ -33,25 +33,51 @@ exports.getReports = async (req, res) => {
     }
 
     const totalOrders = await Order.countDocuments(filter);
-    const totalRevenue = await Order.aggregate([
+
+    const totalRevenueAgg = await Order.aggregate([
       { $match: filter },
       { $group: { _id: null, total: { $sum: '$totalAmount' } } }
     ]);
+
     const ordersByStatus = await Order.aggregate([
       { $match: filter },
       { $group: { _id: '$status', count: { $sum: 1 } } }
     ]);
+
     const dailyRevenue = await Order.aggregate([
       { $match: filter },
-      { $group: { _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } }, revenue: { $sum: '$totalAmount' }, count: { $sum: 1 } } },
+      {
+        $group: {
+          _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt' } },
+          revenue: { $sum: '$totalAmount' },
+          count: { $sum: 1 }
+        }
+      },
       { $sort: { _id: 1 } }
+    ]);
+
+    // Top selling items by quantity
+    const topItems = await Order.aggregate([
+      { $match: { ...filter, status: { $nin: ['cancelled'] } } },
+      { $unwind: '$items' },
+      {
+        $group: {
+          _id: '$items.name',
+          totalSold: { $sum: '$items.quantity' },
+          revenue: { $sum: { $multiply: ['$items.price', '$items.quantity'] } }
+        }
+      },
+      { $sort: { totalSold: -1 } },
+      { $limit: 5 },
+      { $project: { name: '$_id', totalSold: 1, revenue: 1, _id: 0 } }
     ]);
 
     res.json({
       totalOrders,
-      totalRevenue: totalRevenue[0]?.total || 0,
+      totalRevenue: totalRevenueAgg[0]?.total || 0,
       ordersByStatus,
-      dailyRevenue
+      dailyRevenue,
+      topItems
     });
   } catch (error) {
     res.status(500).json({ message: error.message });
